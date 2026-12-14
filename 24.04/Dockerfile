@@ -192,6 +192,7 @@ RUN apt-get update -y --list-cleanup \
   libncurses-dev ncurses-term \
   openssl ssl-cert \
   tar gzip bzip2 xz-utils unzip zlib1g-dev cpio lzip pigz p7zip-full zstd \
+  libbrotli-dev libzstd-dev \
   man-db \
   cscope \
   universal-ctags \
@@ -214,6 +215,8 @@ RUN apt-get update -y --list-cleanup \
   whois \
   dnsutils \
   inetutils-ping \
+  tcpdump \
+  jq \
   dpkg-dev \
   pipewire \
   pipewire-pulse \
