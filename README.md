@@ -152,6 +152,44 @@ docker build --build-arg HWPORT_NVIDIA_DRIVER_BRANCH=580 -t hwport/ubuntu:24.04 
 # 590+: Maxwell/Pascal/Volta 미지원, 반드시 해당 릴리스 저장소에 존재하는 브랜치 사용
 ```
 
+### T-PROXY / 방화벽 구성 (22.04, 24.04, 26.04)
+
+투명 프록시(T-PROXY)를 구성할 수 있도록 `iproute2`, `iptables`, `nftables`, `ipset`, `conntrack`,
+`tcpdump`, `firewalld`를 제공합니다. 정책 라우팅과 netfilter 규칙은 이미지가 설정하지 않으며
+사용자가 직접 관리합니다.
+
+**컨테이너 설정** (`docker-compose.yml`의 주석 참고, `privileged` 불필요)
+
+- `cap_add`: `NET_ADMIN`
+- `sysctls`: `ip_forward`, `rp_filter`, IPv6 관련 항목. 컨테이너 내부에서는 `/proc/sys`가 읽기 전용이므로 실행 시 지정해야 합니다.
+- IPv6: `enable_ipv6: true`인 사용자 정의 네트워크 (기본 bridge는 Docker 데몬에서 IPv6를 켜지 않으면 IPv4 전용)
+- `network_mode: host`는 규칙이 호스트에 직접 적용되므로 권장하지 않습니다.
+
+**호스트 커널 모듈** (자동으로 로드되지 않으면 호스트에서 미리 로드)
+
+```bash
+sudo modprobe -a xt_TPROXY xt_socket xt_owner   # iptables
+sudo modprobe -a nft_tproxy nft_socket          # nftables
+```
+
+**규칙 작성 시 주의사항**
+
+- `ip rule`, `ip route`, netfilter 규칙은 컨테이너를 재시작하면 사라지므로 다시 적용해야 합니다.
+- `nft flush ruleset`, `iptables -t nat -F`는 사용자 정의 네트워크의 Docker 내장 DNS(`127.0.0.11`)를 끊습니다. 전용 테이블/체인만 비우세요.
+- DNS를 가로챌 때는 `127.0.0.0/8`과 `::1`을 제외하세요.
+- `TPROXY`는 `PREROUTING`에서만 동작합니다. 컨테이너 자체 트래픽은 `OUTPUT`에서 마킹해 `lo`로 되돌리고, 프록시가 보내는 트래픽은 `SO_MARK`나 UID로 제외해 루프를 막으세요.
+- IPv6는 `ip -6 rule`, `ip -6 route`를 별도로 설정하고 ICMPv6는 가로채지 마세요.
+
+**firewalld** (`FIREWALLD=yes`, 기본은 꺼짐)
+
+- 기본 `public` 존은 SSH만 허용합니다. XRDP와 Shellinabox를 쓰려면 포트를 여세요. 설정을 보존하려면 `/etc/firewalld`를 볼륨으로 연결하세요.
+  ```bash
+  firewall-cmd --permanent --add-port=3389/tcp --add-port=4200/tcp && firewall-cmd --reload
+  ```
+- T-PROXY와 함께 쓸 때는 프록시 포트가 아니라 **원래 목적지 포트**(예: `443/tcp`, `443/udp`)를 허용하세요.
+- IPv6 T-PROXY 패킷이 차단되면 `/etc/firewalld/firewalld.conf`에서 `IPv6_rpfilter=no`로 설정하세요.
+- `FirewallBackend=nftables`(기본값)를 유지하세요. iptables 백엔드나 direct 규칙은 직접 만든 iptables 규칙에 영향을 줄 수 있습니다.
+
 ## 환경 변수
 
 환경 변수로 컨테이너 동작 구성:
@@ -198,6 +236,7 @@ docker run -d \
 | `XRDP_DESKTOP` | - | `yes`로 설정 시 XRDP 원격 데스크톱 서비스 시작 |
 | `SHELLINABOX` | - | `yes`로 설정 시 웹 기반 터미널 (Shell In A Box) 시작 |
 | `CLAMAV` | - | `yes`로 설정 시 ClamAV 안티바이러스 업데이트 시작 |
+| `FIREWALLD` | - | `yes`로 설정 시 firewalld 시작 (22.04, 24.04, 26.04). `NET_ADMIN` 권한 필요 |
 
 ## 포트
 

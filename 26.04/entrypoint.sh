@@ -69,6 +69,26 @@ fi
 /usr/sbin/service dbus start
 /usr/sbin/service polkit start 2>/dev/null || true
 
+if [[ "${FIREWALLD}" = "yes" ]]
+then
+[ -f "/var/run/firewalld.pid" ] && rm -f "/var/run/firewalld.pid"
+# firewalld 는 데몬화 시 부모 프로세스가 항상 0 으로 종료하므로 상태를 직접 확인한다.
+# 실패하더라도 컨테이너 기동은 계속한다. (NET_ADMIN 권한 필요)
+/usr/sbin/firewalld || true
+FIREWALLD_STATE=1
+for _ in {1..15}
+do
+    FIREWALLD_STATE=0
+    timeout 5 /usr/bin/firewall-cmd --state &>/dev/null || FIREWALLD_STATE=$?
+    # 0: running, 251: running but failed
+    if [ "${FIREWALLD_STATE}" -eq 0 ] || [ "${FIREWALLD_STATE}" -eq 251 ]; then break; fi
+    sleep 1
+done
+if [ "${FIREWALLD_STATE}" -ne 0 ]; then
+    echo "Warning: firewalld is not running properly (NET_ADMIN capability required, see /var/log/firewalld)" >&2
+fi
+fi
+
 if [[ "${CLAMAV}" = "yes" ]]
 then
 /usr/sbin/service clamav-freshclam start

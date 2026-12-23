@@ -22,6 +22,14 @@ services:
     #      - "NET_BROADCAST"
     #      - "NET_RAW"
     #      - "BPF" # >= Linux Kernel v5.8
+    # T-PROXY / firewalld 사용 시: 위 cap_add 의 NET_ADMIN 과 아래 sysctls 를 활성화한다.
+    # privileged 는 필요 없고, 정책 라우팅(ip rule/route)과 netfilter 규칙은 사용자가 직접 관리한다.
+    # IPv6 는 하단 networks 예시처럼 IPv6 가 활성화된 네트워크가 필요하다. (README.md 참고)
+    #    sysctls:
+    #      - net.ipv4.ip_forward=1
+    #      - net.ipv4.conf.all.rp_filter=2
+    #      - net.ipv6.conf.all.disable_ipv6=0
+    #      - net.ipv6.conf.all.forwarding=1
     environment:
       - container=docker
       - TZ=Asia/Seoul
@@ -37,6 +45,7 @@ services:
 #      - INIT_USER_SHELL=/bin/bash
       - XRDP_DESKTOP=yes
       - SHELLINABOX=yes
+#      - FIREWALLD=yes # NET_ADMIN 필요
       # NVIDIA GPU (권장): 호스트의 nvidia-container-toolkit이 실행 환경 GPU(구형~신형)에
       # 맞는 호스트 드라이버를 주입한다. default-runtime=nvidia (또는 CDI) 설정 시 활성화.
       - NVIDIA_VISIBLE_DEVICES=all
@@ -67,18 +76,17 @@ services:
     #    default:
     #      external:
     #        name: bridge
+    # 아래 네트워크를 사용할 때는 위의 network_mode: bridge 를 주석 처리한다.
     #networks:
     #    default:
     #      driver: bridge
     #      enable_ipv6: true
-    #      driver_opts:
-    #        com.docker.network.enable_ipv6: "false" 
     #      ipam:
     #        driver: default
     #        config:
     #          - subnet: 172.21.251.0/24
     #            gateway: 172.21.251.1
-    #          - subnet: fec0:172:21:251::/64
-    #            #            gateway: fec0:172:21:251::1
+    #          - subnet: fd00:172:21:251::/64
+    #            #            gateway: fd00:172:21:251::1
 
 # End of docker-compose.yml

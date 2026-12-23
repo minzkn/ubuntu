@@ -208,6 +208,9 @@ RUN apt-get update -y --list-cleanup \
   sshfs \
   $(if [ "${TARGETARCH}" != "riscv64" ]; then echo "ripgrep"; fi) \
   iproute2 \
+  iptables nftables ipset conntrack \
+  firewalld \
+  tcpdump \
   nmap \
   whois \
   dnsutils \
