@@ -67,6 +67,8 @@ services:
 #    volumes:
 #      - /var/run/docker.sock:/var/run/docker.sock
 #      - /sys/kernel/debug:/sys/kernel/debug
+#      - /usr/local/bin:/usr/local/bin
+#      - ./home:/home
 #    tmpfs:
 #      - /tmp:exec,mode=1777
 #      - /run
