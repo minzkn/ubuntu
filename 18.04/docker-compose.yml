@@ -56,7 +56,7 @@ services:
     #      driver: bridge
     #      enable_ipv6: true
     #      driver_opts:
-    #        com.docker.network.enable_ipv6: "false" 
+    #        com.docker.network.enable_ipv6: "false"
     #      ipam:
     #        driver: default
     #        config:

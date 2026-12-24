@@ -24,9 +24,6 @@ services:
 #      - "NET_BROADCAST"
 #      - "NET_RAW"
 #      - "BPF" # >= Linux Kernel v5.8
-# T-PROXY / firewalld 사용 시: 위 cap_add 의 NET_ADMIN 과 아래 sysctls 를 활성화한다.
-# privileged 는 필요 없고, 정책 라우팅(ip rule/route)과 netfilter 규칙은 사용자가 직접 관리한다.
-# IPv6 는 하단 networks 예시처럼 IPv6 가 활성화된 네트워크가 필요하다. (README.md 참고)
 #    sysctls:
 #      - net.ipv4.ip_forward=1
 #      - net.ipv4.conf.all.rp_filter=2
@@ -55,45 +52,40 @@ services:
 #      resources:
 #        limits:
 #          cpus: '39.9'
-#          memory: 16384M 
+#          memory: 16384M
 #        reservations:
 #          devices:
 #            - driver: nvidia
 #              count: all
 #              capabilities: [gpu,utility,compute,video,graphics,display]
-# 셸 샌드박스(bubblewrap)는 uid 1000 의 비특권 user namespace 로 동작한다.
-# 호스트가 kernel.apparmor_restrict_unprivileged_userns=1 이면 docker-default
-# 프로파일이 userns 생성을 막으므로, 컨테이너 단위로 AppArmor 만 해제한다.
-# privileged / cap_add(SYS_ADMIN) 는 필요 없고, seccomp·capability 는 그대로다.
-# (호스트 AppArmor 를 유지하려면 이 항목을 지우고 호스트에서
-#  sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 적용)
 #    security_opt:
 #      - seccomp:unconfined
 #      - apparmor:unconfined
 #      - systempaths:unconfined
 #    devices:
 #      - /dev/fuse:/dev/fuse
-#      - /dev/kvm:/dev/kvm
 #    volumes:
 #      - /var/run/docker.sock:/var/run/docker.sock
 #      - /sys/kernel/debug:/sys/kernel/debug
 #    tmpfs:
-#      - /tmp
+#      - /tmp:exec,mode=1777
 #      - /run
 #      - /run/lock
-#    networks:
-#      - default
-    network_mode: bridge
     ports:
       - "2222:22"
       - "3389:3389"
       - "4200:4200"
     restart: unless-stopped
-#networks:
-#    default:
-#      external:
-#        name: bridge
-# 아래 네트워크를 사용할 때는 위의 network_mode: bridge 를 주석 처리한다.
+#    network_mode: host
+    network_mode: bridge
+#    networks:
+#      tnet:
+#        ipv4_address: 192.168.0.1
+    dns:
+      - 1.1.1.1
+      - 1.0.0.1
+      - 8.8.8.8
+      - 8.8.4.4
 #networks:
 #    default:
 #      driver: bridge
@@ -105,5 +97,25 @@ services:
 #            gateway: 172.21.251.1
 #          - subnet: fd00:172:21:251::/64
 #            #            gateway: fd00:172:21:251::1
+#    tnet:
+#      name: "tnet"
+#      driver: macvlan
+#      driver_opts:
+#        macvlan_mode: bridge
+#        parent: lan0
+#      ipam:
+#        config:
+#          - subnet: 192.168.0.0/24
+#            gateway: 192.168.0.254
+#    tnet:
+#      name: "tnet"
+#      driver: ipvlan
+#      driver_opts:
+#        ipvlan_mode: l2
+#        parent: lan0
+#      ipam:
+#        config:
+#          - subnet: 192.168.0.0/24
+#            gateway: 192.168.0.254
 
 # End of docker-compose.yml
